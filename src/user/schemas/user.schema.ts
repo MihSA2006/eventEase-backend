@@ -6,15 +6,15 @@ export type UserDocument = HydratedDocument<User>;
 
 @Schema({
     timestamps: true,
-    toJSON: {
-        transform: (_doc: unknown, ret: any) => {
-            delete ret.password;
-            delete ret.__v;
-            ret.id = ret._id?.toString();
-            delete ret._id;
-            return ret;
-        }
-    }
+    // toJSON: {
+    //     transform: (_doc: unknown, ret: any) => {
+    //         delete ret.password;
+    //         delete ret.__v;
+    //         // ret.id = ret._id?.toString();
+    //         // delete ret._id;
+    //         return ret;
+    //     }
+    // }
 })
 export class User {
     @Prop({ required: true, unique: true })
@@ -23,7 +23,8 @@ export class User {
     @Prop({ required: true })
     firstname: string;
 
-    @Prop({ required: true, select: false })
+    // @Prop({ required: true, select: false })
+    @Prop({ required: true })
     password: string;
 }
 
