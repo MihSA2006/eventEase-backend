@@ -3,6 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { UserController } from './user.controller';
 import { UserService } from './user.service';
 import { User, UserSchema } from './schemas/user.schema';
+import { UploadModule } from 'src/upload/upload.module';
 
 @Module({
   imports: [
@@ -10,6 +11,7 @@ import { User, UserSchema } from './schemas/user.schema';
     MongooseModule.forFeature([
       { name: User.name, schema: UserSchema }
     ]),
+    UploadModule,
   ],
   controllers: [UserController],
   providers: [UserService],

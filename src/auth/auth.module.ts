@@ -7,6 +7,7 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { JwtStrategy } from './jwt.strategy';
 import { UserService } from 'src/user/user.service';
 import { MailerService } from 'src/mailer.service';
+import { UploadService } from 'src/upload/upload.service';
 
 @Module({
   imports: [
@@ -21,6 +22,6 @@ import { MailerService } from 'src/mailer.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, UserService, MailerService]
+  providers: [AuthService, JwtStrategy, UserService, MailerService, UploadService]
 })
 export class AuthModule { }

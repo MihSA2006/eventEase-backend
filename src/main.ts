@@ -3,6 +3,7 @@ dotenv.config();
 
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { join } from 'path';
 import { ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
@@ -18,6 +19,10 @@ async function bootstrap() {
     whitelist: true,
     transform: true,
   }));
+
+  app.enableCors();
+
   await app.listen(PORT);
+  console.log(`Application is running on: http://localhost:3000`);
 }
 bootstrap();
