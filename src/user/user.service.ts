@@ -16,9 +16,9 @@ export class UserService {
     async getUser({ userId } : {userId: string}): Promise<User | null> {
         const user = await this.userModel.findById(userId).exec();
 
-        // if (!user) {
-        //     throw new NotFoundException(`User with ID ${userId} not found`);
-        // }
+        if (!user) {
+            throw new NotFoundException(`User with ID ${userId} not found`);
+        }
 
         return user;
     }

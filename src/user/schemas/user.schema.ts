@@ -5,13 +5,13 @@ import { HydratedDocument } from 'mongoose';
 export type UserDocument = HydratedDocument<User>;
 
 @Schema({
-    timestamps: true,
+    // timestamps: true,
     // toJSON: {
     //     transform: (_doc: unknown, ret: any) => {
     //         delete ret.password;
     //         delete ret.__v;
     //         // ret.id = ret._id?.toString();
-    //         // delete ret._id;
+    //         // delete ret._id;  
     //         return ret;
     //     }
     // }

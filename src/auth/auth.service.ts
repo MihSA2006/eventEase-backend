@@ -8,11 +8,17 @@ import { JwtService } from '@nestjs/jwt';
 import { UserPayload } from './jwt.strategy';
 import { CreateUserDto } from 'src/user/dto/create-user.dto';
 import { LoginUserDto } from 'src/user/dto/login-user.dto';
+import { MailerService } from 'src/mailer.service';
 
 @Injectable()
 export class AuthService {
 
-    constructor(@InjectModel(User.name) private userModel: Model<UserDocument>, private readonly jwtService: JwtService) { }
+    constructor(@InjectModel(User.name)
+    private userModel: Model<UserDocument>,
+        private readonly jwtService: JwtService,
+        private readonly mailerService: MailerService,
+    ) { }
+
 
     async login({ authBody }: { authBody: LoginUserDto }) {
 
@@ -24,13 +30,13 @@ export class AuthService {
             })
 
             if (!existingUser) {
-                throw new Error("L'utilisateur n'existe pas");
+                throw new Error("User not exist");
             }
 
             const isPasswordValid = await this.isPasswordValid({ password, hashedPassword: existingUser.password })
 
             if (!isPasswordValid) {
-                throw new Error("Mot de passe Incorrecte")
+                throw new Error("Password invalid")
             }
 
             return this.authenticateUser({ userId: existingUser.id });
@@ -42,15 +48,20 @@ export class AuthService {
 
     async register({ registerBody }: { registerBody: CreateUserDto }) {
         try {
-
             const { email, firstname, password } = registerBody;
 
-            const existingUser = await this.userModel.findOne({
-                email: email
-            })
+
+            // Send Email
+            // await this.mailerService.sendCreatedAccountEmail({
+            //     recipientEmail: email,
+            //     firstname
+            // });
+
+
+            const existingUser = await this.userModel.findOne({ email });
 
             if (existingUser) {
-                throw new Error("Un utilisateur utilise déjà cette email");
+                throw new Error("An user already use this email");
             }
 
             const hashedPassword = await this.hashPassword({ password });
@@ -59,9 +70,10 @@ export class AuthService {
                 email,
                 firstname,
                 password: hashedPassword
-            })
+            });
 
             return this.authenticateUser({ userId: createdUser.id });
+
         } catch (error) {
             return { error: true, message: error.message }
         }
@@ -82,7 +94,6 @@ export class AuthService {
         const payload: UserPayload = { userId };
         const token = await this.jwtService.sign(payload);
         console.log({ token: token });
-
 
         return {
             access_token: token,
