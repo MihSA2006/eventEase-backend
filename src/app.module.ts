@@ -7,6 +7,8 @@ import { error } from 'console';
 import { UploadModule } from './upload/upload.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
+import { CategoryModule } from './category/category.module';
+import { VenueModule } from './venue/venue.module';
 
 
 const DB_URL = process.env.DB_URL;
@@ -19,6 +21,8 @@ if (!DB_URL) {
     MongooseModule.forRoot(DB_URL),
     UserModule,
     AuthModule,
+    CategoryModule,
+    VenueModule,
     ConfigModule.forRoot(
       {
         isGlobal: true
