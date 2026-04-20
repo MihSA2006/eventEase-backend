@@ -7,6 +7,8 @@ import { CreateUserDto } from 'src/user/dto/create-user.dto';
 import { LoginUserDto } from 'src/user/dto/login-user.dto';
 import { UploadService } from 'src/upload/upload.service';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { ReservationService } from 'src/reservation/reservation.service';
+import { ReservationStatus } from 'src/reservation/schemas/reservation.schema';
 
 
 @Controller('auth')
@@ -16,6 +18,7 @@ export class AuthController {
         private readonly authService: AuthService,
         private readonly userService: UserService,
         private readonly uploadService: UploadService,
+        private readonly reservationService: ReservationService,
     ) { }
 
     @Post('login')
@@ -62,10 +65,68 @@ export class AuthController {
     @UseGuards(JwtAuthGuard)
     @Get('')
     async getAuthenticatedUser(@Request() request: RequestWithUser) {
-        const user = await this.userService.getUser({ userId: request.user.userId });
-        console.log(user);
+        const userId = request.user.userId;
+        const user = await this.userService.getUser({ userId });
 
-        return user;
+        if (!user) {
+            throw new BadRequestException('User not found');
+        }
+
+        const reservations = await this.reservationService.getUserReservations(userId);
+        const payments = await this.reservationService.getUserPayments(userId);
+        const favorites = await this.userService.getFavorites(userId);
+
+        const now = new Date();
+        const upcomingBookings = reservations.filter(res =>
+            new Date(res.startDateTime) > now &&
+            (res.status === ReservationStatus.CONFIRMED || res.status === ReservationStatus.PENDING_PAYMENT)
+        );
+
+        const historyBookings = reservations.filter(res =>
+            new Date(res.startDateTime) <= now ||
+            res.status === ReservationStatus.CANCELLED ||
+            res.status === ReservationStatus.COMPLETED
+        );
+
+        const mapReservation = (res: any) => ({
+            id: res._id,
+            venueName: res.venue?.name || 'Unknown Venue',
+            venuePhoto: res.venue?.main_photo || null,
+            startDateTime: res.startDateTime,
+            endDateTime: res.endDateTime,
+            status: res.status,
+            totalPrice: res.totalPrice
+        });
+
+        const mapPayment = (p: any) => ({
+            id: p._id,
+            amount: p.amount,
+            status: p.status,
+            createdAt: p.createdAt,
+            venueName: p.reservation?.venue?.name || 'Unknown Venue',
+            venuePhoto: p.reservation?.venue?.main_photo || null,
+            reservationId: p.reservation?._id
+        });
+
+        return {
+            ...(user as any).toJSON(),
+            favorites,
+            reservations: {
+                all: reservations.map(mapReservation),
+                upcoming: upcomingBookings.map(mapReservation),
+                history: historyBookings.map(mapReservation),
+                total: reservations.length,
+                totalUpcoming: upcomingBookings.length
+            },
+            payments: {
+                list: payments.map(mapPayment),
+                total: payments.length
+            }
+        };
     }
 
+    @Post('logout')
+    async logout() {
+        return { message: 'Logged out successfully' };
+    }
 }

@@ -8,13 +8,14 @@ import { JwtStrategy } from './jwt.strategy';
 import { UserService } from 'src/user/user.service';
 import { MailerService } from 'src/mailer.service';
 import { UploadService } from 'src/upload/upload.service';
+import { ReservationModule } from 'src/reservation/reservation.module';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: User.name, schema: UserSchema }
     ]),
-
+    ReservationModule,
     JwtModule.register({
       global: true,
       secret: process.env.JWT_SECRET,

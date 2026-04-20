@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Body, Put, Param, Delete, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Put, Param, Delete, UseGuards, Query } from '@nestjs/common';
 import { VenueService } from './venue.service';
 import { CreateVenueDto } from './dto/create-venue.dto';
 import { UpdateVenueDto } from './dto/update-venue.dto';
+import { VenueQueryDto } from './dto/venue-query.dto';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 import { Roles } from 'src/auth/roles.decorator';
 import { UserRole } from 'src/user/schemas/user.schema';
@@ -20,6 +21,11 @@ export class VenueController {
   @Get()
   findAll() {
     return this.venueService.findAll();
+  }
+
+  @Get('search')
+  search(@Query() query: VenueQueryDto) {
+    return this.venueService.search(query);
   }
   
   @Get('subcategory/:subCategoryId')

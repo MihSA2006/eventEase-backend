@@ -1,10 +1,10 @@
-// user.service.ts
-import { Injectable, NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { User, UserDocument, UserRole } from './schemas/user.schema';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { CreateUserDto } from './dto/create-user.dto';
+import { compare, hash } from 'bcrypt';
 
 @Injectable()
 export class UserService {
@@ -29,7 +29,7 @@ export class UserService {
     // Nouvelle méthode : mise à jour d'un user
     async updateUser(
         { userId, updateData, currentUserId, currentUserRole }:
-        { userId: string; updateData: UpdateUserDto; currentUserId: string; currentUserRole: UserRole }
+            { userId: string; updateData: UpdateUserDto; currentUserId: string; currentUserRole: UserRole }
     ): Promise<User> {
         if (currentUserRole === UserRole.USER && userId !== currentUserId) {
             throw new ForbiddenException('You can only update your own profile');
@@ -90,5 +90,56 @@ export class UserService {
 
     async findByUsername(username: string): Promise<User | null> {
         return this.userModel.findOne({ username }).exec();
+    }
+
+    async updatePassword(userId: string, oldPassword?: string, newPassword?: string): Promise<{ message: string }> {
+        if (!newPassword) {
+            throw new BadRequestException('New password is required');
+        }
+
+        const user = await this.userModel.findById(userId).select('+password').exec();
+        if (!user) {
+            throw new NotFoundException('User not found');
+        }
+
+        // If oldPassword is provided, verify it (for security)
+        if (oldPassword) {
+            const isMatch = await compare(oldPassword, user.password);
+            if (!isMatch) {
+                throw new BadRequestException('Invalid old password');
+            }
+        }
+
+        const hashedPassword = await hash(newPassword, 10);
+        user.password = hashedPassword;
+        await user.save();
+
+        return { message: 'Password updated successfully' };
+    }
+
+    async toggleFavorite(userId: string, venueId: string): Promise<User> {
+        const user = await this.userModel.findById(userId).exec();
+        if (!user) {
+            throw new NotFoundException('User not found');
+        }
+
+        const venueObjectId = new Types.ObjectId(venueId);
+        const index = user.favorites.findIndex(id => id.toString() === venueId);
+
+        if (index > -1) {
+            user.favorites.splice(index, 1);
+        } else {
+            user.favorites.push(venueObjectId);
+        }
+
+        return await user.save();
+    }
+
+    async getFavorites(userId: string): Promise<any[]> {
+        const user = await this.userModel.findById(userId).populate('favorites').exec();
+        if (!user) {
+            throw new NotFoundException('User not found');
+        }
+        return user.favorites;
     }
 }

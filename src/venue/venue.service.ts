@@ -2,13 +2,16 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Venue, VenueDocument } from './schemas/venue.schema';
+import { Reservation, ReservationDocument } from '../reservation/schemas/reservation.schema';
 import { CreateVenueDto } from './dto/create-venue.dto';
 import { UpdateVenueDto } from './dto/update-venue.dto';
+import { VenueQueryDto } from './dto/venue-query.dto';
 
 @Injectable()
 export class VenueService {
   constructor(
     @InjectModel(Venue.name) private venueModel: Model<VenueDocument>,
+    @InjectModel(Reservation.name) private reservationModel: Model<ReservationDocument>,
   ) {}
 
   async create(createVenueDto: CreateVenueDto): Promise<Venue> {
@@ -20,12 +23,21 @@ export class VenueService {
     return this.venueModel.find().populate('subCategory').exec();
   }
 
-  async findOne(id: string): Promise<Venue> {
+  async findOne(id: string): Promise<any> {
     const venue = await this.venueModel.findById(id).populate('subCategory').exec();
     if (!venue) {
       throw new NotFoundException(`Venue with ID ${id} not found`);
     }
-    return venue;
+
+    const reservations = await this.reservationModel
+      .find({ venue: new Types.ObjectId(id) })
+      .populate('user', 'username firstname name')
+      .exec();
+
+    return {
+      ...venue.toObject(),
+      reservations,
+    };
   }
 
   async findBySubCategory(subCategoryId: string): Promise<Venue[]> {
@@ -49,5 +61,49 @@ export class VenueService {
       throw new NotFoundException(`Venue with ID ${id} not found`);
     }
     return deletedVenue;
+  }
+
+  async search(query: VenueQueryDto): Promise<Venue[]> {
+    const { q, subCategoryId, priceMin, priceMax, capacityMin, capacityMax, location, sortBy } = query;
+    const filter: any = {};
+
+    if (q) {
+      filter.$or = [
+        { name: { $regex: q, $options: 'i' } },
+        { description: { $regex: q, $options: 'i' } },
+        { location: { $regex: q, $options: 'i' } },
+      ];
+    }
+
+    if (subCategoryId) {
+      filter.subCategory = new Types.ObjectId(subCategoryId);
+    }
+
+    if (priceMin !== undefined || priceMax !== undefined) {
+      filter.price = {};
+      if (priceMin !== undefined) filter.price.$gte = priceMin;
+      if (priceMax !== undefined) filter.price.$lte = priceMax;
+    }
+
+    if (capacityMin !== undefined || capacityMax !== undefined) {
+      filter.capacity = {};
+      if (capacityMin !== undefined) filter.capacity.$gte = capacityMin;
+      if (capacityMax !== undefined) filter.capacity.$lte = capacityMax;
+    }
+
+    if (location) {
+      filter.location = { $regex: location, $options: 'i' };
+    }
+
+    let sort: any = { createdAt: -1 };
+    if (sortBy) {
+      switch (sortBy) {
+        case 'price_asc': sort = { price: 1 }; break;
+        case 'price_desc': sort = { price: -1 }; break;
+        case 'rate_desc': sort = { rate: -1 }; break;
+      }
+    }
+
+    return this.venueModel.find(filter).populate('subCategory').sort(sort).exec();
   }
 }

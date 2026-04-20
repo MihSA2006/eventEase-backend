@@ -9,6 +9,9 @@ import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { CategoryModule } from './category/category.module';
 import { VenueModule } from './venue/venue.module';
+import { ReservationModule } from './reservation/reservation.module';
+import { ScheduleModule } from '@nestjs/schedule';
+import { AdminModule } from './admin/admin.module';
 
 
 const DB_URL = process.env.DB_URL;
@@ -23,6 +26,9 @@ if (!DB_URL) {
     AuthModule,
     CategoryModule,
     VenueModule,
+    ReservationModule,
+    AdminModule,
+    ScheduleModule.forRoot(),
     ConfigModule.forRoot(
       {
         isGlobal: true

@@ -136,7 +136,7 @@ export class UserController {
         if (!currentUser) {
             throw new BadRequestException('User not found')
         }
-        
+
         if (currentUser.user_photo) {
             await this.uploadService.deleteOldUserPhoto(currentUser.user_photo);
         }
@@ -174,5 +174,31 @@ export class UserController {
             currentUserId: req.user.userId,
             currentUserRole: req.user.role,
         });
+    }
+
+    @Patch(':userId/password')
+    async changePassword(
+        @Param('userId') userId: string,
+        @Body() body: { oldPassword?: string; newPassword: string },
+        @Request() req: RequestWithUserAndRole
+    ) {
+        if (req.user.userId !== userId && req.user.role !== UserRole.ADMIN) {
+            throw new BadRequestException('You can only change your own password');
+        }
+
+        return this.userService.updatePassword(userId, body.oldPassword, body.newPassword);
+    }
+
+    @Post('favorites/:venueId')
+    async toggleFavorite(
+        @Param('venueId') venueId: string,
+        @Request() req: RequestWithUserAndRole
+    ) {
+        return this.userService.toggleFavorite(req.user.userId, venueId);
+    }
+
+    @Get('favorites/all')
+    async getFavorites(@Request() req: RequestWithUserAndRole) {
+        return this.userService.getFavorites(req.user.userId);
     }
 }
