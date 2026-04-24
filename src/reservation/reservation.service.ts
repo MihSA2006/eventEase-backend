@@ -4,6 +4,7 @@ import { Model, Types } from 'mongoose';
 import { Reservation, ReservationDocument, ReservationStatus } from './schemas/reservation.schema';
 import { Payment, PaymentDocument, PaymentStatus } from './schemas/payment.schema';
 import { VenueService } from '../venue/venue.service';
+import { AppGateway } from '../websocket/app.gateway';
 
 @Injectable()
 export class ReservationService {
@@ -11,6 +12,7 @@ export class ReservationService {
     @InjectModel(Reservation.name) private reservationModel: Model<ReservationDocument>,
     @InjectModel(Payment.name) private paymentModel: Model<PaymentDocument>,
     private venueService: VenueService,
+    private appGateway: AppGateway,
   ) { }
 
   async checkAvailability(venueId: string, start: Date, end: Date): Promise<boolean> {
@@ -84,7 +86,12 @@ export class ReservationService {
       expiresAt: new Date(Date.now() + 15 * 60 * 1000), // Draft expires in 15 mins
     });
 
-    return reservation.save();
+    const savedReservation = await reservation.save();
+    
+    this.appGateway.emitReservationUpdated({ venueId, reservation: savedReservation });
+    this.appGateway.emitNewNotification({ type: 'NEW_DRAFT', message: `Nouvelle réservation en cours pour: ${venue.name}`, data: savedReservation });
+
+    return savedReservation;
   }
 
   async initiatePayment(reservationId: string) {
@@ -125,7 +132,11 @@ export class ReservationService {
 
     reservation.status = ReservationStatus.CONFIRMED;
     reservation.expiresAt = undefined ; // No longer expires
-    return reservation.save();
+    const saved = await reservation.save();
+    this.appGateway.emitReservationUpdated({ venueId: reservation.venue, reservation: saved });
+    this.appGateway.emitNewNotification({ type: 'CONFIRMED', message: `Réservation confirmée`, data: saved });
+    this.appGateway.emitStatsUpdated({ type: 'RESERVATION_CONFIRMED' });
+    return saved;
   }
 
   async cancelReservation(reservationId: string) {
@@ -142,7 +153,12 @@ export class ReservationService {
       refundAmount = reservation.totalPrice;
     }
 
-    return { reservation: await reservation.save(), refundAmount };
+    const saved = await reservation.save();
+    this.appGateway.emitReservationUpdated({ venueId: reservation.venue, reservation: saved });
+    this.appGateway.emitNewNotification({ type: 'CANCELLED', message: `Réservation annulée`, data: saved });
+    this.appGateway.emitStatsUpdated({ type: 'RESERVATION_CANCELLED' });
+
+    return { reservation: saved, refundAmount };
   }
 
   async getUserReservations(userId: string) {
@@ -199,6 +215,11 @@ export class ReservationService {
       { status: ReservationStatus.CANCELLED }
     );
 
+    if (expired.modifiedCount > 0) {
+      this.appGateway.emitReservationUpdated({ bulk: true });
+      this.appGateway.emitStatsUpdated({ type: 'EXPIRED_CLEANUP' });
+    }
+
     return expired.modifiedCount;
   }
 
@@ -211,6 +232,10 @@ export class ReservationService {
       },
       { status: ReservationStatus.COMPLETED }
     );
+    if (completed.modifiedCount > 0) {
+      this.appGateway.emitReservationUpdated({ bulk: true });
+      this.appGateway.emitStatsUpdated({ type: 'COMPLETED_CLEANUP' });
+    }
     return completed.modifiedCount;
   }
 }

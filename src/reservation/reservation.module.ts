@@ -6,6 +6,7 @@ import { ReservationService } from './reservation.service';
 import { ReservationController } from './reservation.controller';
 import { ReservationTaskService } from './reservation.task.service';
 import { VenueModule } from '../venue/venue.module';
+import { WebsocketModule } from '../websocket/websocket.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { VenueModule } from '../venue/venue.module';
       { name: Payment.name, schema: PaymentSchema },
     ]),
     VenueModule,
+    WebsocketModule,
   ],
   controllers: [ReservationController],
   providers: [ReservationService, ReservationTaskService],
