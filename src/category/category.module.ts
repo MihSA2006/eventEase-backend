@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { UploadModule } from 'src/upload/upload.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import { CategoryController } from './controllers/category.controller';
 import { SubCategoryController } from './controllers/subcategory.controller';
@@ -13,6 +14,7 @@ import { SubCategory, SubCategorySchema } from './schemas/subcategory.schema';
       { name: Category.name, schema: CategorySchema },
       { name: SubCategory.name, schema: SubCategorySchema },
     ]),
+    UploadModule,
   ],
   controllers: [CategoryController, SubCategoryController],
   providers: [CategoryService, SubCategoryService],

@@ -6,15 +6,18 @@ import { join } from 'path';
 
 @Injectable()
 export class UploadService {
-    private readonly uploadPath = './uploads/users';
+    private readonly baseUploadPath = './uploads';
 
     constructor() {
-        if (!existsSync(this.uploadPath)) {
-            mkdirSync(this.uploadPath, { recursive: true });
-        }
+        ['users', 'venues', 'categories'].forEach(folder => {
+            const path = join(this.baseUploadPath, folder);
+            if (!existsSync(path)) {
+                mkdirSync(path, { recursive: true });
+            }
+        });
     }
 
-    async uploadUserPhoto(file: Express.Multer.File, userId: string): Promise<string> {
+    async uploadImage(file: Express.Multer.File, type: 'users' | 'venues' | 'categories', identifier: string): Promise<string> {
         const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
         if (!allowedTypes.includes(file.mimetype)) {
             throw new BadRequestException('Only JPEG, PNG and WebP images are allowed');
@@ -27,24 +30,30 @@ export class UploadService {
 
         const timestamp = Date.now();
         const extension = file.originalname.split('.').pop();
-        const filename = `user_${userId}_${timestamp}.${extension}`;
-        const filepath = join(this.uploadPath, filename);
+        const filename = `${type}_${identifier}_${timestamp}.${extension}`;
+        const filepath = join(this.baseUploadPath, type, filename);
 
         await writeFile(filepath, file.buffer);
 
-        return `/uploads/users/${filename}`;
+        return `/uploads/${type}/${filename}`;
+    }
+
+    async uploadUserPhoto(file: Express.Multer.File, userId: string): Promise<string> {
+        return this.uploadImage(file, 'users', userId);
     }
 
     async deletePhoto(photoUrl: string): Promise<void> {
         if (!photoUrl || !photoUrl.startsWith('/uploads/')) return;
 
         try {
-            const filename = photoUrl.split('/').pop();
+            const parts = photoUrl.split('/');
+            const filename = parts.pop();
+            const folder = parts.pop();
 
-            if (!filename) {
+            if (!filename || !folder) {
                 throw new Error('Invalid photo URL');
             }
-            const filepath = join(this.uploadPath, filename);
+            const filepath = join(this.baseUploadPath, folder, filename);
 
             if (existsSync(filepath)) {
                 await unlink(filepath);

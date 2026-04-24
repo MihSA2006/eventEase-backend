@@ -3,6 +3,11 @@ import { Document, Types } from 'mongoose';
 
 export type VenueDocument = Venue & Document;
 
+export enum VenueStatus {
+  ACTIF = 'ACTIF',
+  SUSPENDU = 'SUSPENDU'
+}
+
 @Schema({ timestamps: true })
 export class Venue {
   @Prop({ required: true })
@@ -40,6 +45,9 @@ export class Venue {
 
   @Prop()
   contactPhone: string;
+
+  @Prop({ type: String, enum: VenueStatus, default: VenueStatus.ACTIF })
+  status: VenueStatus;
 }
 
 export const VenueSchema = SchemaFactory.createForClass(Venue);

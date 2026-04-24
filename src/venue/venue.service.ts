@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Venue, VenueDocument } from './schemas/venue.schema';
+import { Venue, VenueDocument, VenueStatus } from './schemas/venue.schema';
 import { Reservation, ReservationDocument } from '../reservation/schemas/reservation.schema';
 import { CreateVenueDto } from './dto/create-venue.dto';
 import { UpdateVenueDto } from './dto/update-venue.dto';
@@ -63,6 +63,23 @@ export class VenueService {
     return deletedVenue;
   }
 
+  async toggleStatus(id: string): Promise<Venue> {
+    const venue = await this.venueModel.findById(id).exec();
+    if (!venue) {
+      throw new NotFoundException(`Venue with ID ${id} not found`);
+    }
+    const newStatus = venue.status === VenueStatus.ACTIF ? VenueStatus.SUSPENDU : VenueStatus.ACTIF;
+    const updated = await this.venueModel
+      .findByIdAndUpdate(id, { status: newStatus }, { new: true })
+      .populate('subCategory')
+      .exec();
+      
+    if (!updated) {
+      throw new NotFoundException(`Venue with ID ${id} not found during update`);
+    }
+    return updated as unknown as Venue;
+  }
+
   async search(query: VenueQueryDto): Promise<Venue[]> {
     const { q, subCategoryId, priceMin, priceMax, capacityMin, capacityMax, location, sortBy } = query;
     const filter: any = {};
@@ -105,5 +122,16 @@ export class VenueService {
     }
 
     return this.venueModel.find(filter).populate('subCategory').sort(sort).exec();
+  }
+
+  async updateVenueImage(id: string, imageUrl: string): Promise<Venue> {
+    const venue = await this.venueModel.findById(id).exec();
+    if (!venue) {
+      throw new NotFoundException(`Venue with ID ${id} not found`);
+    }
+    // For simplicity, let's replace images array or add to it. 
+    // Usually venues have multiple images, but we'll just keep one for now or push.
+    venue.images = [imageUrl]; 
+    return venue.save();
   }
 }

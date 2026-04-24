@@ -45,4 +45,13 @@ export class CategoryService {
     }
     return deletedCategory;
   }
+
+  async updateCategoryImage(id: string, imageUrl: string): Promise<Category> {
+    const category = await this.categoryModel.findById(id).exec();
+    if (!category) {
+      throw new NotFoundException(`Category with ID ${id} not found`);
+    }
+    category.image = imageUrl;
+    return category.save();
+  }
 }

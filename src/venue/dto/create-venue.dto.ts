@@ -1,4 +1,5 @@
-import { IsString, IsNumber, IsOptional, IsNotEmpty, IsMongoId, IsArray, Min } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsNotEmpty, IsMongoId, IsArray, Min, IsEnum } from 'class-validator';
+import { VenueStatus } from '../schemas/venue.schema';
 
 export class CreateVenueDto {
   @IsString()
@@ -46,4 +47,8 @@ export class CreateVenueDto {
   @IsString()
   @IsOptional()
   contactPhone?: string;
+
+  @IsEnum(VenueStatus)
+  @IsOptional()
+  status?: VenueStatus;
 }
